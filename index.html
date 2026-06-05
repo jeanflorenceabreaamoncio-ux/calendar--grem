@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+  <meta name="apple-mobile-web-app-title" content="Lablab"/>
+  <meta name="theme-color" content="#c8a2a2"/>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="apple-touch-icon" href="icons/icon-192.png"/>
+  <title>For You, Lablab 🤍</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f9f7f4; --surface: #fff; --text: #1a1a1a;
+      --muted: #999; --accent: #c8a2a2; --accent2: #f0e4e4;
+      --border: #ece8e4; --green: #7dab8a;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    html, body { height: 100%; overflow: hidden; font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); }
+    .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: 480px; margin: 0 auto; position: relative; overflow: hidden; }
+    .status-bar { background: var(--bg); height: calc(var(--safe-top) + 8px); flex-shrink: 0; }
+
+    /* Top Bar */
+    .top-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 20px 8px; flex-shrink: 0; }
+    .top-bar h1 { font-family: 'DM Serif Display', serif; font-size: 1.5rem; line-height: 1; }
+    .top-bar h1 em { font-style: italic; color: var(--accent); }
+    .top-bar .sub { font-size: 11px; color: var(--muted); font-weight: 300; margin-top: 2px; }
+    .clock-mini { text-align: right; }
+    .clock-mini .time { font-family: 'DM Serif Display', serif; font-size: 1.3rem; line-height: 1; }
+    .clock-mini .date { font-size: 10px; color: var(--muted); font-weight: 300; margin-top: 2px; }
+
+    /* Content */
+    .content { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 8px 16px 20px; -webkit-overflow-scrolling: touch; }
+    .content::-webkit-scrollbar { display: none; }
+
+    /* Cards */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 18px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+    .card-label { font-size: 9px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; }
+
+    /* Panels */
+    .panel { display: none; }
+    .panel.active { display: block; animation: fadeUp 0.3s ease both; }
+
+    /* Bottom Nav */
+    .bottom-nav { display: flex; background: var(--surface); border-top: 1px solid var(--border); padding-bottom: calc(var(--safe-bottom) + 4px); flex-shrink: 0; }
+    .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 4px 6px; border: none; background: none; cursor: pointer; gap: 3px; -webkit-tap-highlight-color: transparent; }
+    .nav-icon { font-size: 1.35rem; transition: transform 0.2s; }
+    .nav-label { font-size: 10px; font-weight: 500; color: var(--muted); transition: color 0.2s; font-family: 'DM Sans', sans-serif; }
+    .nav-btn.active .nav-icon { transform: scale(1.15); }
+    .nav-btn.active .nav-label { color: var(--accent); }
+
+    /* Forms */
+    .form-label { font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; display: block; }
+    .form-group { margin-bottom: 12px; }
+    .form-row { display: flex; gap: 8px; }
+    input[type="time"], input[type="text"], textarea {
+      font-family: 'DM Sans', sans-serif; font-size: 14px;
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 14px; background: var(--bg); color: var(--text);
+      outline: none; transition: border 0.2s; width: 100%;
+      -webkit-appearance: none;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); background: white; }
+    textarea { resize: none; }
+    .primary-btn {
+      width: 100%; background: var(--text); color: white; border: none;
+      border-radius: 14px; padding: 13px; font-family: 'DM Sans', sans-serif;
+      font-size: 15px; font-weight: 500; cursor: pointer; transition: opacity 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .primary-btn:active { opacity: 0.8; }
+    .secondary-btn {
+      background: none; border: 1px solid var(--border); border-radius: 50px;
+      padding: 7px 16px; font-family: 'DM Sans', sans-serif;
+      font-size: 12px; color: var(--muted); cursor: pointer; transition: all 0.2s;
+    }
+    .secondary-btn:active { border-color: var(--accent); color: var(--accent); }
+
+    /* Reminders */
+    .reminder-item { border: 1px solid var(--border); border-radius: 16px; padding: 13px; margin-bottom: 10px; transition: opacity 0.2s; }
+    .reminder-item.disabled { opacity: 0.4; }
+    .r-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .toggle-switch { position: relative; width: 38px; height: 22px; flex-shrink: 0; }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; background: var(--border); border-radius: 22px; cursor: pointer; transition: background 0.25s; }
+    .slider::before { content: ''; position: absolute; width: 16px; height: 16px; background: white; border-radius: 50%; left: 3px; top: 3px; transition: transform 0.25s; box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
+    .toggle-switch input:checked + .slider { background: var(--accent); }
+    .toggle-switch input:checked + .slider::before { transform: translateX(16px); }
+    .r-time { font-family: 'DM Serif Display', serif; font-size: 1rem; }
+    .r-label { font-size: 12px; color: var(--muted); }
+    .r-delete { background: none; border: none; color: var(--border); cursor: pointer; font-size: 15px; margin-left: auto; padding: 4px; transition: color 0.2s; }
+    .r-delete:active { color: var(--accent); }
+    .day-pills { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 6px; }
+    .day-pill { font-size: 9px; font-weight: 600; padding: 3px 7px; border-radius: 20px; border: 1px solid var(--border); color: var(--muted); background: var(--bg); }
+    .day-pill.on { background: var(--accent2); border-color: var(--accent); color: var(--accent); }
+    .r-msg-text { font-size: 12px; color: var(--muted); font-style: italic; margin-bottom: 8px; line-height: 1.4; }
+    .r-actions { display: flex; gap: 6px; }
+    .r-snooze { flex: 1; padding: 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); font-family: 'DM Sans', sans-serif; font-size: 12px; cursor: pointer; }
+    .r-dismiss { flex: 1; padding: 8px; border-radius: 10px; border: none; background: var(--text); color: white; font-family: 'DM Sans', sans-serif; font-size: 12px; cursor: pointer; }
+    .add-form { border-top: 1px solid var(--border); padding-top: 16px; margin-top: 4px; }
+    .dpill-row { display: flex; gap: 5px; flex-wrap: wrap; }
+    .dpill { font-size: 10px; font-weight: 600; padding: 5px 10px; border-radius: 20px; border: 1px solid var(--border); color: var(--muted); background: var(--bg); cursor: pointer; transition: all 0.15s; user-select: none; -webkit-tap-highlight-color: transparent; }
+    .dpill.sel { background: var(--accent2); border-color: var(--accent); color: var(--accent); }
+
+    /* Messages */
+    .msg-display {
+      font-family: 'DM Serif Display', serif; font-size: 1.2rem;
+      line-height: 1.5; margin-bottom: 10px; min-height: 48px;
+      transition: opacity 0.2s; color: var(--text);
+    }
+    .msg-display em { font-style: italic; color: var(--accent); }
+    .love-bubble {
+      background: var(--accent2); border-radius: 16px 16px 16px 4px;
+      padding: 14px 16px; font-size: 14px; line-height: 1.6;
+      color: var(--text); font-weight: 300; margin-bottom: 10px;
+      min-height: 52px; transition: opacity 0.2s;
+    }
+    .msg-list { list-style: none; margin-bottom: 10px; }
+    .msg-list-item {
+      display: flex; align-items: flex-start; gap: 8px;
+      padding: 9px 0; border-bottom: 1px solid var(--border);
+      font-size: 13px; line-height: 1.4;
+    }
+    .msg-list-item:last-child { border-bottom: none; }
+    .msg-del { background: none; border: none; color: var(--border); cursor: pointer; font-size: 14px; margin-left: auto; flex-shrink: 0; padding: 2px 4px; transition: color 0.2s; }
+    .msg-del:active { color: var(--accent); }
+    .divider { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+    .add-msg-row { display: flex; gap: 8px; align-items: flex-end; }
+    .add-msg-row textarea { height: 52px; }
+    .add-msg-row .add-msg-btn {
+      background: var(--accent); color: white; border: none;
+      border-radius: 12px; padding: 10px 14px; font-family: 'DM Sans', sans-serif;
+      font-size: 13px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+
+    /* Good Luck */
+    .gl-row { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+    .gl-icon { font-size: 2.2rem; }
+    .gl-title { font-family: 'DM Serif Display', serif; font-size: 1.1rem; margin-bottom: 3px; }
+    .gl-sub { font-size: 12px; color: var(--muted); font-weight: 300; }
+    .gl-btn { width: 100%; background: var(--text); color: white; border: none; border-radius: 50px; padding: 14px; font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; -webkit-tap-highlight-color: transparent; margin-bottom: 0; }
+    .gl-btn.sent { background: var(--green); }
+    .gl-btn:active { opacity: 0.82; }
+
+    /* Popup */
+    .popup-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: flex-end; justify-content: center; z-index: 500; opacity: 0; pointer-events: none; transition: opacity 0.3s; padding-bottom: calc(var(--safe-bottom) + 16px); }
+    .popup-overlay.show { opacity: 1; pointer-events: all; }
+    .popup-sheet { background: white; border-radius: 28px 28px 20px 20px; padding: 24px 22px 22px; width: calc(100% - 32px); max-width: 440px; text-align: center; transform: translateY(100px); transition: transform 0.4s cubic-bezier(.34,1.56,.64,1); }
+    .popup-overlay.show .popup-sheet { transform: translateY(0); }
+    .popup-pill { width: 40px; height: 4px; background: var(--border); border-radius: 4px; margin: 0 auto 18px; }
+    .popup-icon { font-size: 2.5rem; margin-bottom: 8px; }
+    .popup-time-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; }
+    .popup-msg-text { font-family: 'DM Serif Display', serif; font-size: 1.3rem; line-height: 1.4; margin-bottom: 20px; }
+    .popup-btns { display: flex; gap: 10px; }
+    .p-snooze { flex: 1; padding: 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--bg); font-family: 'DM Sans', sans-serif; font-size: 14px; cursor: pointer; }
+    .p-dismiss { flex: 1; padding: 12px; border-radius: 14px; border: none; background: var(--text); color: white; font-family: 'DM Sans', sans-serif; font-size: 14px; cursor: pointer; }
+
+    /* Toast */
+    .toast { position: fixed; bottom: calc(var(--safe-bottom) + 72px); left: 50%; transform: translateX(-50%) translateY(30px); background: var(--text); color: white; border-radius: 50px; padding: 10px 20px; font-size: 13px; opacity: 0; transition: all 0.3s cubic-bezier(.34,1.56,.64,1); white-space: nowrap; z-index: 600; pointer-events: none; max-width: 90vw; white-space: normal; text-align: center; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .empty-state { text-align: center; color: var(--muted); font-size: 13px; padding: 20px 0; }
+    .section-title { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; margin-top: 4px; }
+
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="status-bar"></div>
+
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div>
+      <h1>Hey, <em>Lablab</em> 🤍</h1>
+      <div class="sub">Made with love, just for you.</div>
+    </div>
+    <div class="clock-mini">
+      <div class="time" id="clock-time">--:--</div>
+      <div class="date" id="clock-date">---</div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ── REMINDERS PANEL ── -->
+    <div class="panel active" id="panel-reminders">
+      <div class="card">
+        <div class="card-label">📌 Reminders</div>
+        <div id="reminder-list"></div>
+        <div class="add-form">
+          <div class="card-label" style="margin-bottom:14px;">+ Add New Reminder</div>
+          <div class="form-row form-group">
+            <div style="flex:1">
+              <label class="form-label">Time</label>
+              <input type="time" id="f-time"/>
+            </div>
+            <div style="flex:2">
+              <label class="form-label">Label</label>
+              <input type="text" id="f-label" placeholder="e.g. Lunch break"/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Your Message to Him 💌</label>
+            <textarea id="f-msg" placeholder="Write something sweet..." style="height:60px;"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Repeat on Days</label>
+            <div class="dpill-row" id="day-picker">
+              <span class="dpill" data-d="0">Sun</span>
+              <span class="dpill sel" data-d="1">Mon</span>
+              <span class="dpill sel" data-d="2">Tue</span>
+              <span class="dpill sel" data-d="3">Wed</span>
+              <span class="dpill sel" data-d="4">Thu</span>
+              <span class="dpill sel" data-d="5">Fri</span>
+              <span class="dpill" data-d="6">Sat</span>
+            </div>
+          </div>
+          <button class="primary-btn" onclick="addReminder()">Add Reminder ✓</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MESSAGES PANEL ── -->
+    <div class="panel" id="panel-messages">
+
+      <!-- Morning Messages -->
+      <div class="card">
+        <div class="card-label">☀️ Good Morning Messages</div>
+        <div class="msg-display" id="morning-display"></div>
+        <div style="display:flex;gap:8px;margin-bottom:14px;">
+          <button class="secondary-btn" onclick="prevMsg('morning')">← Prev</button>
+          <button class="secondary-btn" onclick="nextMsg('morning')">Next →</button>
+        </div>
+        <hr class="divider"/>
+        <div class="section-title">All Morning Messages</div>
+        <ul class="msg-list" id="morning-list"></ul>
+        <div class="add-msg-row">
+          <textarea id="morning-input" placeholder="Write a good morning message..."></textarea>
+          <button class="add-msg-btn" onclick="addMsg('morning')">Add</button>
+        </div>
+      </div>
+
+      <!-- Love Messages -->
+      <div class="card">
+        <div class="card-label">💌 I Love You Messages</div>
+        <div class="love-bubble" id="love-display"></div>
+        <div style="display:flex;gap:8px;margin-bottom:14px;">
+          <button class="secondary-btn" onclick="prevMsg('love')">← Prev</button>
+          <button class="secondary-btn" onclick="nextMsg('love')">Next →</button>
+        </div>
+        <hr class="divider"/>
+        <div class="section-title">All Love Messages</div>
+        <ul class="msg-list" id="love-list"></ul>
+        <div class="add-msg-row">
+          <textarea id="love-input" placeholder="Tell him you love him..."></textarea>
+          <button class="add-msg-btn" onclick="addMsg('love')">Add</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── GOOD LUCK PANEL ── -->
+    <div class="panel" id="panel-goodluck">
+
+      <!-- Boost -->
+      <div class="card">
+        <div class="card-label">🍀 Good Luck Boost</div>
+        <div class="gl-row">
+          <div class="gl-icon">⚙️</div>
+          <div>
+            <div class="gl-title">Send him a boost!</div>
+            <div class="gl-sub">Tap to send a random good luck message.</div>
+          </div>
+        </div>
+        <button class="gl-btn" id="gl-btn" onclick="sendBoost()">
+          <span>💪</span> Good Luck, Lablab!
+        </button>
+        <hr class="divider"/>
+        <div class="section-title">Your Boost Messages</div>
+        <ul class="msg-list" id="boost-list"></ul>
+        <div class="add-msg-row">
+          <textarea id="boost-input" placeholder="Write a good luck boost..."></textarea>
+          <button class="add-msg-btn" onclick="addMsg('boost')">Add</button>
+        </div>
+      </div>
+
+      <!-- Custom one-time message -->
+      <div class="card">
+        <div class="card-label">✏️ Send a Custom Message</div>
+        <div class="form-group">
+          <label class="form-label">Write something just for now</label>
+          <textarea id="custom-input" placeholder="e.g. Kaya mo yan, Lablab! Proud ako sayo. 🤍" style="height:72px;"></textarea>
+        </div>
+        <button class="primary-btn" onclick="sendCustom()">Send It 🚀</button>
+      </div>
+
+    </div>
+
+  </div><!-- end content -->
+
+  <!-- Bottom Nav -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('reminders', this)">
+      <span class="nav-icon">📚</span>
+      <span class="nav-label">Reminders</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('messages', this)">
+      <span class="nav-icon">💌</span>
+      <span class="nav-label">Messages</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('goodluck', this)">
+      <span class="nav-icon">🍀</span>
+      <span class="nav-label">Good Luck</span>
+    </button>
+  </nav>
+</div>
+
+<!-- Popup -->
+<div class="popup-overlay" id="popup-overlay">
+  <div class="popup-sheet">
+    <div class="popup-pill"></div>
+    <div class="popup-icon">🔔</div>
+    <div class="popup-time-label" id="popup-time"></div>
+    <div class="popup-msg-text" id="popup-msg"></div>
+    <div class="popup-btns">
+      <button class="p-snooze" onclick="snoozePopup()">😴 Snooze 5 min</button>
+      <button class="p-dismiss" onclick="dismissPopup()">✓ Got it!</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Storage helpers ──
+function load(key, def) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch { return def; }
+}
+function save(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+}
+
+// ── Clock ──
+const DAYS_FULL = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DAY_S = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function updateClock() {
+  const now = new Date();
+  let h = now.getHours(), m = now.getMinutes();
+  const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+  document.getElementById('clock-time').textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} ${ap}`;
+  document.getElementById('clock-date').textContent = `${DAYS_FULL[now.getDay()].slice(0,3)}, ${MONTHS[now.getMonth()]} ${now.getDate()}`;
+}
+updateClock(); setInterval(updateClock, 1000);
+
+// ── Tabs ──
+function switchTab(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  btn.classList.add('active');
+  document.querySelector('.content').scrollTo(0, 0);
+}
+
+// ── Messages Data ──
+let msgs = {
+  morning: load('msgs_morning', [
+    "Good morning, Lablab! Hope your day is as amazing as you are. 🌤️",
+    "Rise and shine, Engineer! Go conquer the world today. 💪",
+    "Good morning! I'm already proud of everything you'll do today. 🤍",
+    "Hey you. Yes, you. Have the best day today, okay? ☀️",
+    "Good morning, Lablab! Don't forget to eat breakfast. I'm watching. 👀",
+  ]),
+  love: load('msgs_love', [
+    "Hindi ko alam kung anong ginawa ko para ma-deserve kita, pero sobrang thankful ako. 🤍",
+    "You make everything better just by existing. I love you, Lablab.",
+    "I choose you every single day. Without thinking twice. 💛",
+    "Just wanted you to know — I'm really, really lucky to have you.",
+    "Love you more than Wi-Fi. And that's saying a lot. 😅",
+  ]),
+  boost: load('msgs_boost', [
+    "GOOD LUCK, LABLAB! ⚙️ You studied hard and you're more than ready. GO!",
+    "YOU'VE GOT THIS! 💪 My favorite engineer is about to crush it.",
+    "Good luck today! 🍀 I believe in you more than you know.",
+    "GO GO GO! 🔥 Show them what you're made of, Lablab!",
+    "This is your moment! 🌟 You've prepared. You're ready. I'm cheering for you!",
+  ])
+};
+let msgIdx = { morning: 0, love: 0, boost: 0 };
+
+function renderMsgDisplay() {
+  // Morning
+  const md = document.getElementById('morning-display');
+  md.style.transition = 'opacity 0.2s';
+  md.textContent = msgs.morning[msgIdx.morning] || 'No messages yet. Add one below!';
+  // Love
+  const ld = document.getElementById('love-display');
+  ld.style.transition = 'opacity 0.2s';
+  ld.textContent = msgs.love[msgIdx.love] || 'No messages yet. Add one below!';
+}
+
+function renderMsgList(type) {
+  const ul = document.getElementById(type + '-list');
+  ul.innerHTML = '';
+  const arr = msgs[type];
+  if (!arr.length) { ul.innerHTML = '<div class="empty-state">No messages yet.</div>'; return; }
+  arr.forEach((m, i) => {
+    const li = document.createElement('li');
+    li.className = 'msg-list-item';
+    li.innerHTML = `<span style="flex:1">${m}</span><button class="msg-del" onclick="deleteMsg('${type}',${i})">✕</button>`;
+    ul.appendChild(li);
+  });
+}
+
+function renderAllMsgs() {
+  renderMsgDisplay();
+  renderMsgList('morning');
+  renderMsgList('love');
+  renderMsgList('boost');
+}
+
+function prevMsg(type) {
+  const el = document.getElementById(type === 'morning' ? 'morning-display' : 'love-display');
+  el.style.opacity = 0;
+  setTimeout(() => {
+    msgIdx[type] = (msgIdx[type] - 1 + msgs[type].length) % msgs[type].length;
+    el.textContent = msgs[type][msgIdx[type]];
+    el.style.opacity = 1;
+  }, 180);
+}
+function nextMsg(type) {
+  const el = document.getElementById(type === 'morning' ? 'morning-display' : 'love-display');
+  el.style.opacity = 0;
+  setTimeout(() => {
+    msgIdx[type] = (msgIdx[type] + 1) % msgs[type].length;
+    el.textContent = msgs[type][msgIdx[type]];
+    el.style.opacity = 1;
+  }, 180);
+}
+
+function addMsg(type) {
+  const input = document.getElementById(type + '-input');
+  const val = input.value.trim();
+  if (!val) { showToast('Write something first! ✏️'); return; }
+  msgs[type].push(val);
+  save('msgs_' + type, msgs[type]);
+  input.value = '';
+  msgIdx[type] = msgs[type].length - 1;
+  renderAllMsgs();
+  showToast('Message added! 🤍');
+}
+
+function deleteMsg(type, idx) {
+  msgs[type].splice(idx, 1);
+  save('msgs_' + type, msgs[type]);
+  if (msgIdx[type] >= msgs[type].length) msgIdx[type] = Math.max(0, msgs[type].length - 1);
+  renderAllMsgs();
+  showToast('Removed.');
+}
+
+// ── Good Luck Boost ──
+function sendBoost() {
+  const arr = msgs.boost;
+  if (!arr.length) { showToast('Add a boost message first! ✏️'); return; }
+  const msg = arr[Math.floor(Math.random() * arr.length)];
+  const btn = document.getElementById('gl-btn');
+  btn.classList.add('sent');
+  btn.innerHTML = `<span>✅</span> Sent with love!`;
+  showToast('💪 ' + msg);
+  if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification('From your girl 🤍', { body: msg, icon: 'icons/icon-192.png' });
+  }
+  setTimeout(() => { btn.classList.remove('sent'); btn.innerHTML = `<span>💪</span> Good Luck, Lablab!`; }, 3500);
+}
+
+function sendCustom() {
+  const msg = document.getElementById('custom-input').value.trim();
+  if (!msg) { showToast('Write something first! ✏️'); return; }
+  if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification('From your girl 🤍', { body: msg, icon: 'icons/icon-192.png' });
+  }
+  document.getElementById('custom-input').value = '';
+  showToast('Sent! 🚀 ' + msg);
+}
+
+// ── Reminders ──
+let reminders = load('reminders', [
+  { id: 1, time: '07:30', label: 'Good morning!', msg: 'Magandang umaga, Lablab! 🌤️ Don\'t forget to eat breakfast.', days: [1,2,3,4,5], enabled: true },
+  { id: 2, time: '08:00', label: 'Engineering class', msg: 'Class time! 📐 You\'re gonna do great today!', days: [1,2,3,4,5], enabled: true },
+  { id: 3, time: '13:00', label: 'Lunch break!', msg: 'Don\'t skip lunch, ha? 🍱 Eat properly!', days: [0,1,2,3,4,5,6], enabled: true },
+  { id: 4, time: '20:00', label: 'Study time', msg: 'Time to review your notes! 📖 I believe in you.', days: [1,2,3,4,5], enabled: true },
+]);
+let nextId = load('nextId', 5);
+
+function fmt12(time) {
+  const [hh, mm] = time.split(':');
+  const h = parseInt(hh), ap = h >= 12 ? 'PM' : 'AM';
+  return `${h % 12 || 12}:${mm} ${ap}`;
+}
+
+function renderReminders() {
+  const container = document.getElementById('reminder-list');
+  container.innerHTML = '';
+  if (!reminders.length) { container.innerHTML = '<div class="empty-state">No reminders yet.<br/>Add one below! 📌</div>'; return; }
+  [...reminders].sort((a,b) => a.time.localeCompare(b.time)).forEach(r => {
+    const div = document.createElement('div');
+    div.className = 'reminder-item' + (r.enabled ? '' : ' disabled');
+    const daysHtml = DAY_S.map((d,i) => `<span class="day-pill ${r.days.includes(i)?'on':''}">${d}</span>`).join('');
+    div.innerHTML = `
+      <div class="r-header">
+        <label class="toggle-switch">
+          <input type="checkbox" ${r.enabled?'checked':''} onchange="toggleR(${r.id},this.checked)"/>
+          <span class="slider"></span>
+        </label>
+        <div style="flex:1">
+          <div class="r-time">${fmt12(r.time)}</div>
+          <div class="r-label">${r.label}</div>
+        </div>
+        <button class="r-delete" onclick="deleteR(${r.id})">✕</button>
+      </div>
+      <div class="day-pills">${daysHtml}</div>
+      <div class="r-msg-text">"${r.msg}"</div>
+      <div class="r-actions">
+        <button class="r-snooze" onclick="snoozeR(${r.id})">😴 Snooze</button>
+        <button class="r-dismiss" onclick="dismissR(${r.id})">✓ Dismiss</button>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function toggleR(id, val) {
+  const r = reminders.find(x=>x.id===id); if(r){ r.enabled=val; save('reminders',reminders); renderReminders(); scheduleAll(); }
+}
+function deleteR(id) {
+  reminders = reminders.filter(x=>x.id!==id); save('reminders',reminders); renderReminders(); scheduleAll(); showToast('Removed 🗑️');
+}
+function snoozeR(id) {
+  showToast('Snoozed 5 minutes 😴');
+  const r = reminders.find(x=>x.id===id); if(r) setTimeout(()=>triggerPopup(r), 5*60*1000);
+}
+function dismissR(id) { showToast('Dismissed ✓'); }
+
+let selDays = [1,2,3,4,5];
+document.querySelectorAll('#day-picker .dpill').forEach(pill => {
+  pill.addEventListener('click', () => {
+    pill.classList.toggle('sel');
+    const d = parseInt(pill.dataset.d);
+    const i = selDays.indexOf(d);
+    if(i>-1) selDays.splice(i,1); else selDays.push(d);
+  });
+});
+
+function addReminder() {
+  const time = document.getElementById('f-time').value;
+  const label = document.getElementById('f-label').value.trim();
+  const msg = document.getElementById('f-msg').value.trim();
+  if(!time||!label){ showToast('Fill in Time and Label! ⚠️'); return; }
+  if(!selDays.length){ showToast('Pick at least one day!'); return; }
+  reminders.push({ id: nextId++, time, label, msg: msg||label, days:[...selDays], enabled:true });
+  save('reminders', reminders); save('nextId', nextId);
+  document.getElementById('f-time').value='';
+  document.getElementById('f-label').value='';
+  document.getElementById('f-msg').value='';
+  renderReminders(); scheduleAll(); showToast('Reminder added! 📌');
+}
+
+// ── Scheduling ──
+let timers = [];
+function scheduleAll() {
+  timers.forEach(clearTimeout); timers=[];
+  const now = new Date(), todayDay = now.getDay();
+  reminders.forEach(r => {
+    if(!r.enabled||!r.days.includes(todayDay)) return;
+    const [hh,mm] = r.time.split(':');
+    const target = new Date(); target.setHours(parseInt(hh),parseInt(mm),0,0);
+    if(target<=now) return;
+    const t = setTimeout(()=>triggerPopup(r), target-now); timers.push(t);
+  });
+}
+
+// ── Popup ──
+let activeR = null;
+function triggerPopup(r) {
+  activeR=r;
+  document.getElementById('popup-time').textContent=`${fmt12(r.time)} · ${r.label}`;
+  document.getElementById('popup-msg').textContent=r.msg;
+  document.getElementById('popup-overlay').classList.add('show');
+  if('Notification' in window && Notification.permission==='granted') {
+    new Notification('Hey Lablab! 🔔', { body: r.msg, icon: 'icons/icon-192.png', vibrate:[200,100,200] });
+  }
+}
+function snoozePopup() {
+  document.getElementById('popup-overlay').classList.remove('show');
+  showToast('Snoozed 5 min 😴');
+  if(activeR) setTimeout(()=>triggerPopup(activeR), 5*60*1000);
+}
+function dismissPopup() { document.getElementById('popup-overlay').classList.remove('show'); showToast('Got it! ✓'); }
+
+// ── Toast ──
+let toastTimer;
+function showToast(msg) {
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),3200);
+}
+
+// ── Notifications ──
+if('Notification' in window && Notification.permission==='default') {
+  setTimeout(()=>Notification.requestPermission(), 2000);
+}
+
+// ── Service Worker ──
+if('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(console.error); }
+
+// ── Init ──
+renderReminders();
+renderAllMsgs();
+scheduleAll();
+</script>
+</body>
+</html>
